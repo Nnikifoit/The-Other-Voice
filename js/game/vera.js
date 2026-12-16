@@ -51,7 +51,7 @@ function veraSpawn() {
     vera.visible = false;
     return;
   }
-  if (b && S.bag) {
+  if (b && (S.bag || S.diff == "easy")) {
     V.st = "weep";
     V.x = 9.4;
     V.z = 39.6;
@@ -60,7 +60,7 @@ function veraSpawn() {
     vera.visible = true;
     return;
   }
-  if (!b && (!S.sh2 || S.ev.rage)) {
+  if (!b && (!S.sh2 || S.ev.rage || S.diff == "easy")) {
     V.st = "off";
     vera.visible = false;
     return;

@@ -73,6 +73,7 @@ function flashFace() {
   fx.fear = 1;
   jl.position.set(P.x + f[0] * 0.4, P.h, P.z + f[1] * 0.4);
   jl.intensity = 16;
+  buzz(80);
   Snd.hit();
   Snd.stinger();
   Snd.noise(1, 0.25, "highpass", 2000, 6000, 0.6, null, 0, 0.002);
@@ -178,6 +179,19 @@ function director(dt) {
     () => {
       for (const p of [World.phone, World.phone13]) Snd.ring(p, 0.5);
       later(2.5, () => toast("Во всём отеле звонят телефоны"));
+      // 18+: на звонок приходит Оператор
+      if (S.diff == "hard")
+        later(3.5, () => {
+          let d = 0;
+          for (; d < 10; d += 0.5)
+            if (!los(P.x, P.z, P.x + bx * (d + 0.5), P.z + bz * (d + 0.5))) break;
+          if (d > 3 && !sh && !run)
+            shadow(P.x + bx * (d - 0.4), P.z + bz * (d - 0.4), {
+              kind: "operator",
+              behind: 1,
+              ttl: 6,
+            });
+        });
     },
   ];
   for (const i of D.story)
@@ -190,6 +204,13 @@ function director(dt) {
         );
       return;
     }
+  if (S.diff == "hard")
+    for (let i = 0; i < VMAIL.length; i++)
+      if (!S.ev["vm" + i] && VMAIL[i][0]()) {
+        S.ev["vm" + i] = 1;
+        voicemail(i);
+        return;
+      }
   if (ls > D.lt && Math.random() < D.lp) {
     Snd.riser(1.4);
     later(1.4, () => {
@@ -344,6 +365,7 @@ function cold() {
     ph.on = 1;
     ph.ring = 1;
     ph.wait = ph.w1 = ph.w2 = 0;
+    buzz([400, 200, 400, 200, 400]);
     ph.t = 0;
     ph.rt = 0;
     phDraw("call");

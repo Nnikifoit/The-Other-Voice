@@ -193,6 +193,12 @@ item(
   (it) => {
     S.sh2 = true;
     take(it);
+    if (S.diff == "easy") {
+      S.bkey = true;
+      hud();
+      note("easyKey");
+      return;
+    }
     note("sh2");
   },
   "paper",

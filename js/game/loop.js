@@ -240,7 +240,15 @@ function events(dt) {
       }
     }
   }
-  if (S.sh2 && V.st == "off" && !S.vera && !S.ev.rage && zk(P.x, P.z) != "r14" && T > (V.nx || 0)) {
+  if (
+    S.sh2 &&
+    S.diff != "easy" &&
+    V.st == "off" &&
+    !S.vera &&
+    !S.ev.rage &&
+    zk(P.x, P.z) != "r14" &&
+    T > (V.nx || 0)
+  ) {
     V.nx = T + 5;
     veraSpawn();
     if (!S.ev.v1 && V.st != "off") {

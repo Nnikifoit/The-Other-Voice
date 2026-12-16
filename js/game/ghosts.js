@@ -114,6 +114,10 @@ function buildGhosts() {
           } else if (kind == "drowned") {
             g.ellipse(cx, ey + 72, 22, 40, 0, 0, 7);
             g.fill();
+          } else if (kind == "operator") {
+            g.fillRect(cx - 34, ey + 54, 68, 5);
+            g.fillStyle = "rgba(60,10,8,.8)";
+            for (let x = -30; x <= 30; x += 12) g.fillRect(cx + x, ey + 46, 3, 20);
           } else {
             g.ellipse(cx - 4, ey + 56, 12, 20, 0.1, 0, 7);
             g.fill();
@@ -331,8 +335,85 @@ function buildGhosts() {
     u.mouth = add(head, SP(0.04), blk, 0, -0.1, 0.1, 0.75, 1.6, 0.4);
     add(head, SP(0.06), s, 0, -0.17, 0.02, 1, 1.4, 1);
   }
+  // Оператор (только 18+): телефонистка, рот зашит телефонным проводом, провод тянется до пола
+  {
+    const s = M(0x5a564e),
+      dress = VM(),
+      cord = M(0x0a0a0a),
+      hair = M(0x050403, { side: THREE.DoubleSide }),
+      { g, head, u } = mk("operator", {
+        hy: 1.66,
+        sw: 0.17,
+        sh: 1.42,
+        ar: 0.025,
+        al: 0.8,
+        am: s,
+        hm: s,
+        fl: 0.15,
+        tilt: 0.3,
+      });
+    add(g, grime(rag(CY(0.13, 0.34, 1.2, 1, 24, 8), 1.2, 0.1), 0x1c2230, 0.4), dress, 0, 0.6, 0);
+    add(g, grime(CY(0.12, 0.14, 0.4, 0, 18, 6), 0x1c2230, 0.45), dress, 0, 1.3, 0);
+    add(g, CY(0.03, 0.035, 0.18), s, 0, 1.53, 0);
+    add(head, SP(0.105, 32, 20), face("operator", "#7a756b"), 0, 0, 0, 0.95, 1.2, 1);
+    blood(head, SP(0.1055, 32, 20), 0, 0, 0, 0.95, 1.2, 1);
+    gores[gores.length - 1].material = faceG("operator");
+    // волосы в тугой пучок и гарнитура
+    add(head, SP(0.11), hair, 0, 0.035, -0.035, 1, 1.05, 1);
+    add(head, SP(0.05), hair, 0, 0.06, -0.12);
+    add(
+      head,
+      new THREE.TorusGeometry(0.115, 0.007, 6, 24, PI),
+      cord,
+      0,
+      0.01,
+      0,
+      1,
+      1.1,
+      1,
+      0,
+      PI / 2,
+      0,
+    );
+    add(head, SP(0.03), cord, 0.11, 0, 0, 0.5, 1, 1);
+    // провод стежками через рот и вниз до пола
+    for (let i = 0; i < 6; i++)
+      add(
+        head,
+        new THREE.TorusGeometry(0.012, 0.0028, 5, 10),
+        cord,
+        -0.03 + i * 0.012,
+        -0.065,
+        0.098,
+        1,
+        1.6,
+        1,
+      );
+    u.mouth = add(head, SP(0.02), blk, 0, -0.065, 0.09, 2, 0.4, 0.4);
+    for (let i = 0; i < 26; i++) {
+      const y = -0.1 - i * 0.062,
+        a = i * 1.1;
+      add(
+        head,
+        new THREE.TorusGeometry(0.022, 0.003, 5, 10),
+        cord,
+        Math.sin(a) * 0.01,
+        y,
+        0.11 + i * 0.006,
+        1,
+        1,
+        1,
+        PI / 2,
+        0,
+        0,
+      );
+    }
+  }
   root.set = (k) => {
-    if (!T[k]) k = GK[rnd(GK.length)];
+    if (!T[k]) {
+      const l = gk();
+      k = l[rnd(l.length)];
+    }
     for (const n in T) T[n].g.visible = n == k;
     root.userData = T[k].u;
     root.hy = T[k].hy;

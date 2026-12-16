@@ -45,6 +45,39 @@ const STORY = [
   [() => S.bkey, "Не спускайся в подвал.\nТам я. Там ты."],
   [() => S.bag, "Он уже знает твоё имя.\nОн пишет его прямо сейчас."],
 ];
+// 18+: голосовые от тех, кому ты звонил. Правда открывается по кусочку
+const VMAIL = [
+  [
+    () => S.power,
+    "Неизвестный номер",
+    "Алло?.. Вы мне звонили в 03:13. Голосом моей дочки. Я приехала, как вы просили. Тут темно. Перезвоните.",
+  ],
+  [
+    () => S.safe,
+    "Марина, 2017",
+    "Ты сказал, что ты мой брат. У меня нет брата. Почему я тебе поверила? Почему я пошла на голос?",
+  ],
+  [
+    () => S.sh2,
+    "Номер скрыт",
+    "Это Лёша, курьер. Ты заказал пиццу в отель, который закрыт девять лет. Я узнал твой голос. Это был ты.",
+  ],
+  [
+    () => S.k13,
+    "Мама",
+    "Сынок, ты опять звонил ночью и молчал. Я слышала, как ты дышишь. И ещё кого-то рядом. Кто там с тобой?",
+  ],
+  [
+    () => S.bkey,
+    "Оператор",
+    "Абонент, которому вы звоните, находится в книге. Абонент, которому вы звоните, это вы. Не кладите трубку.",
+  ],
+  [
+    () => S.bag,
+    "Вера",
+    "Я не звонила тебе ни разу. Звонил ты. Сто сорок семь раз. Всем, кто теперь стоит в ресторане.",
+  ],
+];
 const fl = () => (P.z > 33 ? "b" : "u"),
   zk = (x, z) => World.zone[Math.floor(z)]?.[Math.floor(x)]?.k || "";
 function near(x, z) {
@@ -343,6 +376,8 @@ function pose(dt, v) {
   guest.rotation.x = G.arm * 0.07;
 }
 const GK = ["bride", "boy", "drowned"];
+// на 18+ к призракам добавляется Оператор
+const gk = () => (S.diff == "hard" ? [...GK, "operator", "operator"] : GK);
 let JM = null;
 const clrK = () => {
   for (const k in K) if (k != "run" && k != "cr") K[k] = 0;
@@ -356,6 +391,7 @@ function caught(kind = "guest", ent) {
   G.jt = 0;
   G.fake = false;
   JM = { k: kind, m: kind == "vera" ? vera : kind == "doll" ? ent.m : guest };
+  buzz([120, 40, 400]);
   phoneOff();
   Snd.scream(kind);
   Snd.chase(0);
@@ -367,9 +403,10 @@ function lunge(kind) {
   mode = "jump";
   G.jt = 0;
   G.fake = true;
-  const gk = phantom.set(GK.includes(kind) ? kind : null);
+  const k = phantom.set(gk().includes(kind) ? kind : null);
   JM = { k: "ghost", m: phantom, vis: false };
-  ghostScream(gk);
+  ghostScream(k);
+  buzz([60, 30, 220]);
 }
 function ghostScream(k) {
   Snd.hit();
@@ -379,6 +416,11 @@ function ghostScream(k) {
     for (const f of [1240, 1310, 1860, 2480])
       Snd.tone(0.3, 1.2, "sawtooth", f * 0.7, f * 1.25, null, 0, 0.004);
     Snd.noise(0.8, 1.1, "bandpass", 3200, 1900, 1.2);
+  } else if (k == "operator") {
+    // гудки и короткие звонки, переходящие в крик сквозь зашитый рот
+    for (let i = 0; i < 6; i++) Snd.tone(0.35, 0.08, "square", 425, 425, null, i * 0.11, 0.002);
+    Snd.shriek(null, 0.9);
+    Snd.noise(0.9, 1.2, "bandpass", 900, 300, 3, null, 0.1);
   } else if (k == "boy") {
     Snd.laugh(null, 1);
     Snd.glass(null);

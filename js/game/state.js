@@ -2,6 +2,7 @@
 // Запуск: состояние, начало игры, меню, пауза, ввод
 /* ---------- запуск ---------- */
 function applyState() {
+  cpsFor();
   World.setClock(...S.clk);
   for (const i of items) i.g.visible = !S.taken.includes(i.id);
   for (const d of World.doors) {

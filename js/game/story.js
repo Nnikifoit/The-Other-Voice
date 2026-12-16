@@ -56,6 +56,26 @@ function afterBag() {
   });
 }
 function talkVera() {
+  if (S.diff == "easy") {
+    Snd.hum(V, 0.6);
+    say("Вера", "Ты… правда пришёл? Я думала, это опять он звонит моим голосом.", [
+      [
+        "«Вера. Это я. Пойдём домой»",
+        () => {
+          endSay();
+          S.vera = true;
+          V.st = "off";
+          vera.visible = false;
+          blackout = 1.5;
+          Snd.good();
+          toast("Вера держит тебя за руку. Веди её к парадной двери");
+          save();
+          hud();
+        },
+      ],
+    ]);
+    return;
+  }
   Snd.line("v9", V);
   say("Вторая Вера", "Вспомни. Я ни разу тебе не звонила.", [
     [
@@ -120,7 +140,7 @@ function tele(down) {
     P.x = 39.1;
     P.z = 28.4;
     P.yaw = -PI / 2;
-    if (S.bag) {
+    if (S.bag || (S.diff == "easy" && S.vera)) {
       S.ev.rage = 1;
       G.x = 43.5;
       G.z = 3.5;
@@ -131,7 +151,11 @@ function tele(down) {
       later(1.5, () => {
         Snd.roar(G);
         Snd.hit();
-        toast("Он знает, что страница у тебя. Беги к стойке!");
+        toast(
+          S.bag
+            ? "Он знает, что страница у тебя. Беги к стойке!"
+            : "Он знает, что Вера с тобой. Беги!",
+        );
       });
     }
   }
