@@ -115,8 +115,18 @@ function phDraw(kind, a = "", b = "") {
   g.fillStyle = q;
   g.fillRect(0, 0, 256, 512);
   c("03:13", 30, "600 20px system-ui");
-  if (kind == "call") {
-    c("Вера", 150, "600 46px system-ui");
+  if (kind == "vm") {
+    c("Голосовое", 120, "600 30px system-ui");
+    c(a, 160, "20px system-ui", "#9fb0c4");
+    c("03:13", 196, "18px system-ui", "#6f8094");
+    g.strokeStyle = "#c9524a";
+    g.lineWidth = 3;
+    g.beginPath();
+    for (let x = 20; x < 236; x += 4) g.lineTo(x, 300 + Math.sin(x * 0.5) * Math.random() * 30);
+    g.stroke();
+  } else if (kind == "call") {
+    // 18+: на долю секунды вместо «Вера» на экране «Хозяин»
+    c(S.diff == "hard" && Math.random() < 0.2 ? "Хозяин" : "Вера", 150, "600 46px system-ui");
     c("пропала 9 лет назад", 186, "18px system-ui", "#9fb0c4");
     c(b || "входящий звонок", 224, "20px system-ui", "#c9d6e6");
     for (const [x, col] of [
@@ -135,7 +145,7 @@ function phDraw(kind, a = "", b = "") {
       g.stroke();
     }
   } else if (kind == "talk") {
-    c("Вера", 150, "600 46px system-ui");
+    c(S.diff == "hard" && Math.random() < 0.06 ? "Хозяин" : "Вера", 150, "600 46px system-ui");
     c("00:" + String(a).padStart(2, "0"), 190, "24px system-ui", "#9fb0c4");
     g.strokeStyle = "#8fb8e6";
     g.lineWidth = 3;
@@ -165,6 +175,30 @@ function phDraw(kind, a = "", b = "") {
     L.forEach((l, i) => c(l, 143 + i * 30, "22px system-ui"));
   }
   ph.tx.needsUpdate = true;
+}
+// 18+: голосовое сообщение от того, кому ты звонил
+let vmA = null;
+function voicemail(i) {
+  if (mode != "play") return;
+  const [, who, txt] = VMAIL[i];
+  ph.on = 1;
+  ph.ear = 1;
+  ph.sec = 0;
+  ph.t = T + 9;
+  phDraw("vm", who);
+  Snd.statik(null, 0.35, 8);
+  buzz([200, 100, 200]);
+  toast("Голосовое. " + who + ": «" + txt + "»");
+  toastT = T + 9;
+  try {
+    vmA?.pause();
+    vmA = new Audio("voice/vm" + i + ".mp3");
+    vmA.volume = Math.max(0, Math.min(1, (window.VVOL ?? 1) * 0.9 * (Snd.vol ?? 1)));
+    vmA.play().catch(() => {});
+  } catch (e) {}
+  later(9, () => {
+    if (ph.ear && over != "say") phoneOff();
+  });
 }
 function phoneOff() {
   ph.on = 0;
@@ -277,6 +311,7 @@ function phoneTick(dt) {
     if (ph.rt < 0) {
       ph.rt = 2.6;
       Snd.mob();
+      if (!ph.ear) phDraw("call");
     }
   }
   if (ph.ear && (ph.dt = (ph.dt || 0) + dt) > 0.12) {

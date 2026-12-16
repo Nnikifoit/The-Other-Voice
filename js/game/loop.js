@@ -17,6 +17,7 @@ function update(dt) {
       f();
     }
   if (T > toastT) $("toast").classList.remove("on");
+  if (fx.fear > 0.45 || mode == "jump" || sh || run) scareT = T;
   if (mode == "play" && !over) {
     S.time += dt;
     move(dt);
@@ -37,17 +38,48 @@ function update(dt) {
   } else if (mode == "jump") jump(dt);
   else if (mode == "reveal") revealTick(dt);
   phoneTick(dt);
+  if (phantom.visible) phantom.twitch(dt);
   guest.visible = mode == "menu" || (mode == "jump" ? guest.visible : G.st != "off" && fl() == "u");
+  const walk = touch && mode == "play" && !over && !P.hide;
   for (const d of World.doors) {
+    // двери сами открываются перед тобой и сами захлопываются за спиной
+    const pd = Math.hypot(d.pos.x - P.x, d.pos.z - P.z);
+    if (walk && pd < 1.25 && T > (d.hold || 0)) {
+      const tw = ((d.pos.x - P.x) * P.vx + (d.pos.z - P.z) * P.vz) / (pd || 1);
+      if (isLocked(d)) {
+        if (tw > 0.6 && T > (d.lt || 0)) {
+          d.lt = T + 4;
+          door(d);
+        }
+      } else if (!d.want && (tw > 0.4 || pd < 0.7)) {
+        d.want = 1;
+        Snd.creak(0.3, d.pos);
+        P.noise = Math.max(P.noise, 3);
+        if (d.id == "d13" && !S.ev.r13) {
+          S.ev.r13 = 1;
+          Snd.soft();
+          Snd.wind();
+        }
+      }
+      if (d.want) {
+        d.auto = T + 1.2;
+        d.self = 1;
+      }
+    }
     if (
       d.auto &&
       T > d.auto &&
-      Math.hypot(d.pos.x - P.x, d.pos.z - P.z) > 1.3 &&
-      Math.hypot(d.pos.x - G.x, d.pos.z - G.z) > 1.4
+      pd > 1.3 &&
+      Math.hypot(d.pos.x - G.x, d.pos.z - G.z) > 1.4 &&
+      Math.hypot(d.pos.x - V.x, d.pos.z - V.z) > 1.4
     ) {
       d.want = 0;
       d.auto = 0;
-      Snd.door(d.pos);
+      if (d.self) {
+        d.slam = 1;
+        Snd.shut(d.pos);
+      } else Snd.door(d.pos);
+      d.self = 0;
     }
     const s = d.slam ? 9 : 2.4;
     if (d.open != d.want) {
@@ -67,8 +99,22 @@ function move(dt) {
   P.noise = Math.max(0, P.noise - dt * 14);
   const tc = P.hide ? 0 : 1;
   if (P.hide || P.lock) return;
-  let x = (K.r ? 1 : 0) - (K.l ? 1 : 0) + joy.x,
-    z = (K.b ? 1 : 0) - (K.f ? 1 : 0) + joy.y,
+  // пока звонит Вера, ноги не идут: сначала ответь
+  const frozen = S.intro < 2 && ph.ring;
+  if (frozen) {
+    ph.wait = (ph.wait || 0) + dt;
+    if (ph.wait > 10 && !ph.w1) {
+      ph.w1 = 1;
+      toast("Ноги не слушаются. Ответь на звонок");
+      Snd.whisper(1, 0.8);
+    }
+    if (ph.wait > 22 && !ph.w2) {
+      ph.w2 = 1;
+      flashFace();
+    }
+  }
+  let x = frozen ? 0 : (K.r ? 1 : 0) - (K.l ? 1 : 0) + joy.x,
+    z = frozen ? 0 : (K.b ? 1 : 0) - (K.f ? 1 : 0) + joy.y,
     l = Math.hypot(x, z);
   if (l > 1) {
     x /= l;
@@ -122,7 +168,7 @@ function move(dt) {
     P.noise = Math.max(P.noise, (run ? 10 : cr ? 1 : 4.2) * (S.up.soles ? 0.5 : 1));
   }
   if (P.flash && S.bat > 0) {
-    S.bat = Math.max(0, S.bat - (dt * 100) / (S.up.lamp ? 420 : 270));
+    S.bat = Math.max(0, S.bat - (dt * 100) / (S.up.lamp ? 290 : 185));
     if (!S.bat) {
       Snd.click();
       toast(S.cells ? "Фонарь сел. Смени батарейку: R" : "Фонарь сел");
@@ -194,7 +240,15 @@ function events(dt) {
       }
     }
   }
-  if (S.sh2 && V.st == "off" && !S.vera && !S.ev.rage && zk(P.x, P.z) != "r14" && T > (V.nx || 0)) {
+  if (
+    S.sh2 &&
+    S.diff != "easy" &&
+    V.st == "off" &&
+    !S.vera &&
+    !S.ev.rage &&
+    zk(P.x, P.z) != "r14" &&
+    T > (V.nx || 0)
+  ) {
     V.nx = T + 5;
     veraSpawn();
     if (!S.ev.v1 && V.st != "off") {
@@ -255,6 +309,7 @@ function events(dt) {
       Snd.ring(World.phone13, 0.6);
     }
   }
+  if (touch && S.intro < 2) touchHud(99, 99);
   if (S.intro < 2) return;
   const rt = `${S.bat | 0}`;
   if (rt != $("bat").dataset.v) {
@@ -323,9 +378,36 @@ function keyHints() {
     $("gait").textContent = gt;
     $("gait").hidden = !gt;
   }
-  $("bC").classList.toggle("on", !!K.cr);
-  $("bS").classList.toggle("on", !!K.run);
+  if (touch) touchHud(gd, vd);
   $("cellw").hidden = S.bat > 40;
+}
+// кнопки на телефоне: походка с кольцом сил, кнопки по ситуации, подпись действия
+let tcK = "";
+function touchHud(gd, vd) {
+  const bs = $("bS"),
+    g = K.run ? "Бег" : K.cr ? "Присел" : "Шаг";
+  bs.style.setProperty("--st", (P.st * 100).toFixed(0) + "%");
+  bs.classList.toggle("run", !!K.run);
+  bs.classList.toggle("cr", !!K.cr);
+  bs.classList.toggle("low", P.st < 0.3);
+  const st = [
+    g,
+    !!(S.salt && (gd < 5 || vd < 5)),
+    !!(S.box && vd < 12 && T > boxCd),
+    !!(S.bat < 15 && S.cells),
+    focus ? focus.label : ph.ring ? "Ответить" : "",
+    !!P.flash,
+  ];
+  const key = JSON.stringify(st);
+  if (key == tcK) return;
+  tcK = key;
+  $("bSl").textContent = g;
+  $("bQ").hidden = !st[1];
+  $("bG").hidden = !st[2];
+  $("bR").hidden = !st[3];
+  $("bEl").textContent = st[4] || "Взять";
+  $("bE").classList.toggle("dim", !st[4]);
+  $("bF").classList.toggle("on", st[5]);
 }
 let wayT = 0,
   wayA = 0,
@@ -457,6 +539,9 @@ function lights(dt) {
           rv && mode == "reveal" ? 0.2 : 9,
           guy.visible ? Math.hypot(guy.position.x - P.x, guy.position.z - P.z) * 0.8 : 9,
           guest.visible ? Math.hypot(G.x - P.x, G.z - P.z) : 9,
+          phantom.visible
+            ? Math.hypot(phantom.position.x - P.x, phantom.position.z - P.z) * 0.7
+            : 9,
         ) / 4.5,
         mode == "reveal" ? 0.045 : 0.16,
         1,
@@ -567,7 +652,7 @@ function lights(dt) {
     }
   const u = mC.uniforms;
   u.time.value = T % 100;
-  u.ex.value = 1.7 * opt.bright;
+  u.ex.value = (DARK[S.diff] || 1.25) * opt.bright;
   u.fear.value = fx.fear;
   u.fade.value = fx.fade;
   u.red.value = mode == "jump" || mode == "dead" ? fx.red || 0 : 0;

@@ -2,6 +2,7 @@
 // Запуск: состояние, начало игры, меню, пауза, ввод
 /* ---------- запуск ---------- */
 function applyState() {
+  cpsFor();
   World.setClock(...S.clk);
   for (const i of items) i.g.visible = !S.taken.includes(i.id);
   for (const d of World.doors) {
@@ -243,52 +244,68 @@ addEventListener("blur", () => {
   if (mode == "play" && !over) pause();
 });
 {
-  const z = $("joy"),
-    kn = $("knob");
+  // Джойстик: стоит внизу слева, но встаёт туда, где ты коснулся левой половины экрана
+  const jz = $("jz"),
+    z = $("joy"),
+    kn = $("knob"),
+    R = 56;
   let id = null,
     c;
-  z.addEventListener("pointerdown", (e) => {
+  const home = () => {
+    z.classList.remove("on");
+    z.style.left = z.style.top = "";
+  };
+  jz.addEventListener("pointerdown", (e) => {
+    if (id !== null) return;
+    e.preventDefault();
     id = e.pointerId;
-    z.setPointerCapture(id);
-    const r = z.getBoundingClientRect();
-    c = [r.left + r.width / 2, r.top + r.height / 2];
+    jz.setPointerCapture(id);
+    c = [e.clientX, e.clientY];
+    z.style.left = c[0] - 68 + "px";
+    z.style.top = c[1] - 68 + "px";
+    z.classList.add("on");
     mvj(e);
   });
   const mvj = (e) => {
     if (e.pointerId != id) return;
-    let x = (e.clientX - c[0]) / 52,
-      y = (e.clientY - c[1]) / 52;
+    let x = (e.clientX - c[0]) / R,
+      y = (e.clientY - c[1]) / R;
     const l = Math.hypot(x, y);
-    joy.run = l > 1.35;
     if (l > 1) {
+      // палец ушёл дальше края: джойстик тянется за ним
+      c[0] += (x / l) * (l - 1) * R;
+      c[1] += (y / l) * (l - 1) * R;
+      z.style.left = c[0] - 68 + "px";
+      z.style.top = c[1] - 68 + "px";
       x /= l;
       y /= l;
     }
     joy.x = x;
     joy.y = y;
-    kn.style.transform = `translate(${x * 40}px,${y * 40}px)`;
+    kn.style.transform = `translate(${x * 42}px,${y * 42}px)`;
   };
-  z.addEventListener("pointermove", mvj);
+  jz.addEventListener("pointermove", mvj);
   const up = (e) => {
     if (e.pointerId != id) return;
     id = null;
     joy.x = joy.y = 0;
-    joy.run = false;
     kn.style.transform = "";
+    home();
   };
-  z.addEventListener("pointerup", up);
-  z.addEventListener("pointercancel", up);
+  jz.addEventListener("pointerup", up);
+  jz.addEventListener("pointercancel", up);
+  // Правая половина экрана: смотреть
   const c2 = $("c");
-  let t = null;
+  let t = null,
+    lx,
+    ly;
   c2.addEventListener("pointerdown", (e) => {
     if (e.pointerType != "mouse" && t === null) {
       t = e.pointerId;
-      c = c;
       lx = e.clientX;
       ly = e.clientY;
     }
   });
-  let lx, ly;
   c2.addEventListener("pointermove", (e) => {
     if (e.pointerId !== t) return;
     turn((e.clientX - lx) * 2.4, (e.clientY - ly) * 2.4);
@@ -299,23 +316,56 @@ addEventListener("blur", () => {
     c2.addEventListener(n, (e) => {
       if (e.pointerId === t) t = null;
     });
+  // Кнопки срабатывают сразу при касании: так они работают, даже когда другой палец на джойстике
+  const tap = (k, f) =>
+    $(k).addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      f();
+    });
   const b = {
     bE: use,
     bF: toggleFlash,
     bQ: salt,
     bR: reload,
-    bJ: journal,
-    bM: map,
     bP: pause,
     bG: musicBox,
   };
-  for (const k in b) $(k).onclick = b[k];
-  $("bC").onclick = () => {
-    K.cr = K.cr ? 0 : 1;
-    if (K.cr) K.run = 0;
-  };
-  $("bS").onclick = () => {
-    K.run = K.run ? 0 : 1;
-    if (K.run) K.cr = 0;
-  };
+  for (const k in b) tap(k, b[k]);
+  // Одна кнопка на походку: 1 касание присесть, 2 касания бег, ещё касание обычный шаг
+  let gT = -9,
+    gPrev = 0;
+  const gait = () => (K.run ? 2 : K.cr ? 1 : 0),
+    setGait = (g) => {
+      K.run = g == 2 ? 1 : 0;
+      K.cr = g == 1 ? 1 : 0;
+    };
+  tap("bS", () => {
+    const now = performance.now() / 1000;
+    if (now - gT < 0.35) {
+      gT = -9;
+      setGait(gPrev == 2 ? 0 : 2);
+    } else {
+      gT = now;
+      gPrev = gait();
+      setGait(gPrev ? 0 : 1);
+    }
+    Snd.click();
+  });
+  $("gt").addEventListener("pointerdown", () => touch && mode == "play" && !over && journal());
+}
+$("pmap").onclick = () => {
+  resume();
+  map();
+};
+$("pjr").onclick = () => {
+  resume();
+  journal();
+};
+// Подписи для телефона: вместо клавиш касания
+if (touch) {
+  $("tut").innerHTML =
+    "<span><b>Левая половина</b> ходить</span><span><b>Правая</b> смотреть</span><span><b>Взять</b> действие</span>";
+  document.querySelector("#help .keys2").innerHTML =
+    "<div><b>Левая половина экрана</b>ходить: джойстик встаёт под палец</div><div><b>Правая половина</b>смотреть</div><div><b>Взять</b>действие, ответить, спрятаться</div><div><b>Шаг</b>1 касание присесть, 2 касания бег, ещё раз обычный шаг. Жёлтое кольцо: сколько осталось сил</div><div><b>Фонарь</b>включить и выключить</div><div><b>☰</b>пауза, карта, подсказка</div><div><b>Цель вверху</b>коснись, и откроется подсказка</div>";
 }

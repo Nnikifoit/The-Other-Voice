@@ -1,6 +1,13 @@
 "use strict";
 // Контрольные точки, предупреждения, подсказки, карта
-const CPS = [
+const CPS_EASY = [
+  ["Начало", () => S.intro >= 2],
+  ["Свет включён", () => S.power],
+  ["Сейф открыт", () => S.safe],
+  ["Ключ от подвала", () => S.bkey],
+  ["Вера с тобой", () => S.vera],
+];
+const CPS_FULL = [
   ["Начало", () => S.intro >= 2],
   ["Свет включён", () => S.power],
   ["Сейф открыт", () => S.safe],
@@ -10,8 +17,12 @@ const CPS = [
   ["Страница у тебя", () => S.bag],
   ["Имя вычеркнуто", () => !!S.signed],
 ];
+// на лёгком уровне путь короче, поэтому и точек меньше
+let CPS = CPS_FULL;
+const cpsFor = () => (CPS = S.diff == "easy" ? CPS_EASY : CPS_FULL);
 function cpTick() {
   if (mode != "play" || over || S.intro < 2) return;
+  cpsFor();
   const o = S.cpn ?? -1;
   let n = o;
   while (n + 1 < CPS.length && CPS[n + 1][1]()) n++;
@@ -143,8 +154,11 @@ function warnTick() {
         break;
       }
   if (S.intro < 2 || ph.ring || sh || nof) return;
+  // объяснение не сразу после испуга: ждём, пока станет тихо
+  const calm =
+    T - scareT > 25 && (fx.want || 0) < 0.12 && G.st != "chase" && V.st != "rush" && !guy.visible;
   for (const w of WARN)
-    if (!S.ev["w_" + w[0]] && w[1]()) {
+    if ((w[0] == "start" || calm) && !S.ev["w_" + w[0]] && w[1]()) {
       S.ev["w_" + w[0]] = 1;
       save();
       Snd.paper();
