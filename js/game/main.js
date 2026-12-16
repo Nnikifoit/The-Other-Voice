@@ -142,6 +142,9 @@ menu();
 show("gate");
 guy.visible = rackM.visible = false;
 $("enter").onclick = () => {
+  // игра на весь экран: без адресной строки и вкладок (в установленной версии уже так)
+  if (!matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches)
+    document.documentElement.requestFullscreen?.().catch(() => {});
   Snd.init();
   Snd.loadVoice();
   Snd.drone(0.5);
@@ -243,3 +246,9 @@ if (new URLSearchParams(location.search).has("test")) {
 R.compile(scene, cam);
 $("load").hidden = true;
 requestAnimationFrame(frame);
+// Установка как приложение (PWA): работает и без интернета
+if (
+  "serviceWorker" in navigator &&
+  (location.protocol == "https:" || location.hostname == "localhost")
+)
+  navigator.serviceWorker.register("sw.js").catch(() => {});
