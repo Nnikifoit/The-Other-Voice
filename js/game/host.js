@@ -1,5 +1,7 @@
 "use strict";
 // Хозяин: сложность, поиск пути, поведение, поимка, скримеры
+// яркость картинки: темнее во всех уровнях, в 18+ темнее всего
+const DARK = { easy: 1.4, norm: 1.25, hard: 1.08 };
 const DIFF = {
   easy: {
     chase: 2.75,
@@ -427,7 +429,9 @@ function jump(dt) {
   jl.color.set(0xffe0c0);
   jl.distance = 3;
   jl.position.set(P.x + f[0] * 0.06, cam.position.y - 0.22, P.z + f[1] * 0.06);
-  jl.intensity = (v ? 1.9 : dl ? 0.95 : 0.5) + (opt.flash ? Math.sin(t * 70) * 0.16 : 0);
+  // призраки тёмные, поэтому свет на лицо при скримере сильнее
+  const jb = v ? 1.9 : dl ? 0.95 : JM.k == "ghost" ? 16 : 0.5;
+  jl.intensity = jb * (1 + (opt.flash ? Math.sin(t * 70) * 0.3 : 0));
   spot.intensity = 0;
   fx.fear = 1;
   if (G.fake) {

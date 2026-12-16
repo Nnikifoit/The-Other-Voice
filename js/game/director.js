@@ -72,7 +72,7 @@ function flashFace() {
   phantom.visible = true;
   fx.fear = 1;
   jl.position.set(P.x + f[0] * 0.4, P.h, P.z + f[1] * 0.4);
-  jl.intensity = 0.5;
+  jl.intensity = 16;
   Snd.hit();
   Snd.stinger();
   Snd.noise(1, 0.25, "highpass", 2000, 6000, 0.6, null, 0, 0.002);
@@ -135,6 +135,7 @@ function director(dt) {
         if (q.want) {
           q.want = 0;
           q.slam = 1;
+          q.hold = T + 2.5;
           Snd.slam(q.pos);
         } else {
           for (let i = 0; i < 4; i++) later(i * 0.17, () => Snd.locked(q.pos));
@@ -342,6 +343,7 @@ function cold() {
   later(7.5, () => {
     ph.on = 1;
     ph.ring = 1;
+    ph.wait = ph.w1 = ph.w2 = 0;
     ph.t = 0;
     ph.rt = 0;
     phDraw("call");

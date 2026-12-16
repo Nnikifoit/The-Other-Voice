@@ -21,7 +21,7 @@ const ACH = {
   photos: ["Фотоальбом", "Собрать все 5 фотографий"],
   nodeath: ["Неуловимый", "Пройти, ни разу не попавшись"],
   nohide: ["Без укрытий", "Пройти, ни разу не спрятавшись"],
-  hard: ["Кошмар", "Пройти на уровне «Кошмар»"],
+  hard: ["Кошмар", "Пройти на уровне 18+"],
   fast: ["Бегом отсюда", "Пройти быстрее 20 минут"],
 };
 const award = (k) => {
@@ -66,7 +66,7 @@ const newSeq = () => {
   return a;
 };
 const mix = (a) => {
-  for (let i = a.length; i > 1;) {
+  for (let i = a.length; i > 1; ) {
     const j = rnd(i--);
     [a[i], a[j]] = [a[j], a[i]];
   }
@@ -81,7 +81,7 @@ const fresh = (diff = "norm") => ({
   vo: mix([0, 1, 2]),
   coins: 4,
   bat: 100,
-  cells: 1,
+  cells: diff == "easy" ? 2 : 1,
   salt: 1,
   up: {},
   fuse: 0,
@@ -109,6 +109,7 @@ const fresh = (diff = "norm") => ({
   time: 0,
   p: [22, 28.6, 0],
 });
+let scareT = -99; // когда был последний испуг
 let S = saved || fresh(),
   mode = "menu",
   over = null;

@@ -141,10 +141,35 @@ applyState();
 menu();
 show("gate");
 guy.visible = rackM.visible = false;
+// проверка звука: без звука игра не страшная
+$("sndy").onclick = () => {
+  opt.snd = 1;
+  saveOpt();
+  Snd.ui();
+  show("menu");
+};
+$("sndn").onclick = () => {
+  $("sndt").hidden = false;
+  $("sndn").textContent = "Проверить ещё раз";
+  if (opt.vol < 0.3) {
+    opt.vol = 0.8;
+    Snd.vol = opt.vol;
+    syncOpt();
+  }
+  Snd.ring(null, 0.5);
+  later(2.2, () => Snd.whisper(1, 0.9));
+};
 $("enter").onclick = () => {
+  // на iPhone звук игры не глушится переключателем «Без звука»
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+  } catch (e) {}
   // игра на весь экран: без адресной строки и вкладок (в установленной версии уже так)
   if (!matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches)
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    document.documentElement
+      .requestFullscreen?.()
+      .then(() => screen.orientation?.lock?.("landscape"))
+      .catch(() => {});
   Snd.init();
   Snd.loadVoice();
   Snd.drone(0.5);
@@ -155,7 +180,7 @@ $("enter").onclick = () => {
   setTimeout(() => Snd.hit(), 3550);
   setTimeout(() => {
     $("splash").hidden = true;
-    if (mode == "menu") show("menu");
+    if (mode == "menu") show(opt.snd ? "menu" : "snd");
   }, 4600);
   later(2.5, () => Snd.hum({ x: 30, z: 16 }, 0.5));
 };

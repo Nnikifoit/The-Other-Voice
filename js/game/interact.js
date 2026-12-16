@@ -85,6 +85,9 @@ function goal() {
 }
 function hud() {
   $("gt").textContent = goal()[0];
+  // на лёгком уровне подсказка всегда видна под целью
+  $("gh").hidden = S.diff != "easy" || !goal()[1];
+  $("gh").textContent = goal()[1];
   $("boxw").hidden = !S.box;
   $("coins").textContent = S.coins;
   $("cells").textContent = S.cells;
@@ -215,10 +218,12 @@ function look() {
           : "Спрятаться в шкаф",
       () => hide(h),
     );
-  for (const d of World.doors)
-    t(d.pos, 2, isLocked(d) ? "Заперто" : d.want ? "Закрыть дверь" : "Открыть дверь", () =>
-      door(d),
-    );
+  // на телефоне двери открываются сами, на компьютере клавишей E
+  if (!touch)
+    for (const d of World.doors)
+      t(d.pos, 2, isLocked(d) ? "Заперто" : d.want ? "Закрыть дверь" : "Открыть дверь", () =>
+        door(d),
+      );
 }
 function losItem(p) {
   const d = Math.hypot(p.x - P.x, p.z - P.z),

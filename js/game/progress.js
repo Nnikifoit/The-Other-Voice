@@ -143,8 +143,11 @@ function warnTick() {
         break;
       }
   if (S.intro < 2 || ph.ring || sh || nof) return;
+  // объяснение не сразу после испуга: ждём, пока станет тихо
+  const calm =
+    T - scareT > 25 && (fx.want || 0) < 0.12 && G.st != "chase" && V.st != "rush" && !guy.visible;
   for (const w of WARN)
-    if (!S.ev["w_" + w[0]] && w[1]()) {
+    if ((w[0] == "start" || calm) && !S.ev["w_" + w[0]] && w[1]()) {
       S.ev["w_" + w[0]] = 1;
       save();
       Snd.paper();
